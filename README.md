@@ -179,18 +179,34 @@ Cada execução gera três arquivos no diretório de `--output` (padrão `report
 | Caminho | Conteúdo |
 | --- | --- |
 | [main.py](main.py) | Ponto de entrada da CLI (`baseline`, `discover`, `scan`, `verify-report`). |
+| [.devcontainer/](.devcontainer/) | Configuração do GitHub Codespaces (`devcontainer.json`) com Python 3.13, Node.js 24 e Docker-in-Docker. |
 | [scanner/](scanner/) | Núcleo do scanner: validação loopback (`targets.py`), cliente HTTP e worker (`http_client.py`, `transport*.py`), descoberta (`discovery.py`), pipeline (`pipeline.py`), detectores (`modules/`, `sqli_*.py`, `xss_*.py`, `exposure_*.py`), privacidade e relatórios (`privacy.py`, `reporter.py`, `findings_report.py`). |
 | [experiments/](experiments/) | Laboratórios locais fictícios com gabarito (incluindo `sqlite_control.py`, `xss_lab.py`, `exposure_lab.py`) e scripts da campanha experimental (`experiments/evaluation/`). |
-| [scripts/](scripts/) | Helper de replay XSS em navegador (`confirm-xss.mjs`) e scripts auxiliares de ambiente/Juice Shop. |
+| [scripts/](scripts/) | Script de demonstração ponta a ponta para Codespaces/Bash (`demo_codespace.sh`), helper de replay XSS em navegador (`confirm-xss.mjs`) e scripts auxiliares de ambiente/Juice Shop. |
 | [lab/](lab/) | Documentação e arquivos do alvo adicional opcional OWASP Juice Shop ([lab/README.md](lab/README.md)). |
 | [tests/](tests/) | Suíte automatizada `pytest` cobrindo contratos de CLI, descoberta, SQLi, XSS (inclusive navegador real), exposure, privacidade, limites e integridade de relatórios. |
 | [docs/](docs/) | Documentação técnica completa do projeto ([índice](docs/README.md)). |
 
 ---
 
-## 8. Instalação, demonstração rápida e testes (Windows 11)
+## 8. Execução: Demonstração no Codespaces, Instalação Local e Testes
 
-### Requisitos e ambiente
+### Demonstração Rápida no Codespaces
+
+Para apresentar ou testar o ProbeKit diretamente no navegador via **GitHub Codespaces** (sem instalar nada na máquina local):
+
+1. Abra o repositório no **GitHub Codespaces** — o arquivo [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) instala automaticamente Python 3.13, Node.js 24, Docker-in-Docker e as dependências do projeto (`requirements-dev.txt`).
+2. No terminal do Codespace, execute:
+
+```bash
+bash scripts/demo_codespace.sh
+```
+
+O script sobe o laboratório local em `127.0.0.1:8005` em segundo plano, executa `discover`, o `scan` integrado (`sqli`, `xss` e `exposure`), valida os manifestos com `verify-report`, imprime o resumo consolidado no terminal, salva os artefatos em `demo_output/` e encerra o servidor automaticamente ao final (`trap`).
+
+*(Sem Edge/Chrome instalado no container Linux, o módulo XSS opera automaticamente em modo estático e classifica candidatos executáveis como `suspected`; com navegador disponível, usa `--xss-browser` automaticamente.)*
+
+### Requisitos e ambiente local (Windows 11)
 
 * **Obrigatórios:** Python 3.13 (`requests==2.34.2`, `pytest==8.4.2`).
 * **Opcionais:** Node.js 24 e Edge/Chrome instalados para confirmação XSS via `--xss-browser`.
@@ -270,7 +286,7 @@ Para reproduzir a suíte completa de avaliação experimental (que inclui geraç
 
 ## 9. Documentação complementar
 
-* **Para entender e avaliar o projeto:** [Propósito e diferencial](docs/PROPOSITO_E_DIFERENCIAL.md) · [Arquitetura](docs/ARQUITETURA.md) · [Modelo de detecção](docs/MODELO_DE_DETECCAO.md) · [Resultados experimentais](docs/RESULTADOS_EXPERIMENTAIS.md) · [Comparação com sqlmap e ZAP](docs/COMPARACAO_FERRAMENTAS.md)
+* **Para entender e avaliar o projeto:** [Propósito e diferencial](docs/PROPOSITO_E_DIFERENCIAL.md) · [Arquitetura](docs/ARQUITETURA.md) · [Modelo de detecção](docs/MODELO_DE_DETECCAO.md) · [Comparativo e limitações](docs/COMPARATIVO_E_LIMITACOES.md) · [Resultados experimentais](docs/RESULTADOS_EXPERIMENTAIS.md) · [Comparação com sqlmap e ZAP](docs/COMPARACAO_FERRAMENTAS.md)
 * **Segurança e análise de ameaças:** [Impacto e mitigação](docs/IMPACTO_E_MITIGACAO.md) · [Detectabilidade e regras de IDS](docs/DETECTABILIDADE_IDS.md)
 * **Roteiros e detalhes por módulo:** [Demonstração curta](docs/DEMONSTRACAO.md) · [Descoberta](docs/DESCOBERTA.md) · [SQLi](docs/SQLI_GENERALIZADO.md) · [XSS](docs/XSS_REFLETIDO.md) · [Exposure](docs/EXPOSICAO_ARQUIVOS.md) · [Testes](docs/TESTES.md) · [Índice completo](docs/README.md)
 

@@ -10,6 +10,7 @@ __pycache__/
 .pytest_cache/
 reports/*
 !reports/.gitkeep
+demo_output/
 juice-shop-release.json
 *.log
 .env
