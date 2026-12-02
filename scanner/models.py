@@ -1,4 +1,4 @@
-"""Dados coletados, comparações e contratos para os futuros detectores."""
+"""Modelos de dados, evidências e contratos dos relatórios do ProbeKit."""
 
 from uuid import uuid4
 

@@ -6,8 +6,8 @@ from scanner.analyzer import compare_responses
 from scanner.http_client import HttpClient, HttpClientError
 from scanner.models import Confidence, Finding, FindingStatus, ParameterResult, RequestFailure, ScanReport
 from scanner.sqli_classification import assess
-from scanner.sqli_features import SIGNATURES, observe
-from scanner.sqli_plans import EXTRA_REQUESTS, PAIRS, build_probe_plan, probe_url, select_parameters
+from scanner.sqli_features import observe
+from scanner.sqli_plans import build_probe_plan, probe_url
 
 
 def run_detection(client: HttpClient, report: ScanReport, plan) -> None:

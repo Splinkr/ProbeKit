@@ -96,7 +96,7 @@ def _build_findings_report(data: dict[str, Any], source_report: str, *, redact_u
 
 
 def build_findings_report(data, source_report, *, evidence_profile='shareable', policy=None):
-    """Proje??o p?blica segura; entradas legadas continuam sem proveni?ncia verificada."""
+    """Projeção pública segura; entradas legadas continuam sem proveniência verificada."""
     from scanner.privacy import EvidencePolicy
     policy = policy or EvidencePolicy(evidence_profile)
     return policy.project(_build_findings_report(data, source_report, redact_urls=policy.profile == 'restricted'))

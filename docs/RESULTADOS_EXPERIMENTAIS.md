@@ -22,10 +22,9 @@ O protocolo prévio avalia classificação, abstenção, cobertura e repetibilid
 
 ## 3. Ambiente e versões
 
-HEAD registrado: `2026e837c95552e40af365cb718dba577b9f8323` com alterações locais da Fase 2. O inventário SHA-256 contém o estado exato do código e dos testes. Python: 3.13.9 (main, Oct 28 2025, 12:03:59) [MSC v.1944 64 bit (AMD64)]; plataforma: win32; Node: v24.19.0; Edge: 157.0.4341.42. Requests: 2.34.2; Matplotlib: 3.11.2. O banco original do Juice Shop não foi usado: a execução usa clone do ZIP verificado.
+Produto avaliado: **ProbeKit 0.2.0** (inventário SHA-256 exato do código e dos testes registrado em `source-state.json` no pacote da campanha). Python: 3.13.9 (main, Oct 28 2025, 12:03:59) [MSC v.1944 64 bit (AMD64)]; plataforma: win32; Node: v24.19.0; Edge: 157.0.4341.42. Requests: 2.34.2; Matplotlib: 3.11.2. O banco original do Juice Shop não foi usado: a execução usa clone do ZIP verificado.
 
-As 58 alterações locais da Fase 2 já existiam na base; esta fase não as promoveu
-a commit. A instalação de avaliação usa `.venv-evaluation`, lock com hashes e
+A instalação de avaliação usa `.venv-evaluation`, lock com hashes e
 wheels; `pip check` passou. O clone foi extraído do ZIP aprovado e seus 45.183
 arquivos foram conferidos sem divergências antes de iniciar o Node. A conferência
 final confirmou os hashes de 38 arquivos do núcleo, laboratórios, entrada da CLI
@@ -175,15 +174,15 @@ O Juice Shop 20.3.0 usa JavaScript. Estes números não medem cobertura integral
 
 | Caso/rep | Páginas | Endpoints | Parâmetros | Alvos | Arquivos configurados | Busca conhecida descoberta/analisada | GET | Tempo processo (s) |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
-| I01/1 | 6 | 6 | 4 | 13 | 5 | False/False | 96 | 20.05618000000686 |
-| J01/1 | 1 | 1 | 0 | 5 | 5 | False/False | 21 | 4.78483419999975 |
-| J02/1 | — | — | — | — | — | —/— | 10 | 2.5268321000039577 |
-| I01/2 | 6 | 6 | 4 | 13 | 5 | False/False | 96 | 19.932107100001303 |
-| J01/2 | 1 | 1 | 0 | 5 | 5 | False/False | 21 | 4.8293397999950685 |
-| J02/2 | — | — | — | — | — | —/— | 10 | 2.566114399996877 |
-| I01/3 | 6 | 6 | 4 | 13 | 5 | False/False | 96 | 20.029947200004244 |
-| J01/3 | 1 | 1 | 0 | 5 | 5 | False/False | 21 | 4.996074399998179 |
-| J02/3 | — | — | — | — | — | —/— | 10 | 2.685409099998651 |
+| I01/1 | 6 | 6 | 4 | 13 | 5 | False/False | 96 | 20.06 |
+| J01/1 | 1 | 1 | 0 | 5 | 5 | False/False | 21 | 4.78 |
+| J02/1 | — | — | — | — | — | —/— | 10 | 2.53 |
+| I01/2 | 6 | 6 | 4 | 13 | 5 | False/False | 96 | 19.93 |
+| J01/2 | 1 | 1 | 0 | 5 | 5 | False/False | 21 | 4.83 |
+| J02/2 | — | — | — | — | — | —/— | 10 | 2.57 |
+| I01/3 | 6 | 6 | 4 | 13 | 5 | False/False | 96 | 20.03 |
+| J01/3 | 1 | 1 | 0 | 5 | 5 | False/False | 21 | 5.00 |
+| J02/3 | — | — | — | — | — | —/— | 10 | 2.69 |
 
 Observação: em cada J01 foram visitados uma página e um endpoint, com zero
 parâmetros identificados. Os cinco alvos analisados vieram do catálogo Exposure,
@@ -196,23 +195,8 @@ Em I01, cada rodada visitou seis páginas e avaliou 13 unidades com 96 GET:
 três confirmações, oito negativos, uma reflexão segura e uma suspeita. Esses
 inventários são evidência de integração, separados das unidades diretas.
 
-
-I01/1: requisições por fase {'analysis': 90, 'discovery': 6}; por módulo {'discovery': 6, 'exposure': 20, 'sqli': 40, 'xss': 30}; estados {'completed': 13}; ignorados {'no_query_parameters': 2}; limites []; outcomes {'applicable': True, 'evaluations': 13, 'has_inconclusive': False, 'outcomes': {'confirmed': 3, 'inconclusive': 0, 'not_detected': 8, 'reflected_safe': 1, 'suspected': 1}}.
-
-
-J01/1: requisições por fase {'analysis': 20, 'discovery': 1}; por módulo {'discovery': 1, 'exposure': 20}; estados {'completed': 5}; ignorados {'no_query_parameters': 1}; limites []; outcomes {'applicable': True, 'evaluations': 5, 'has_inconclusive': False, 'outcomes': {'confirmed': 0, 'inconclusive': 0, 'not_detected': 5, 'reflected_safe': 0, 'suspected': 0}}.
-
-
-I01/2: requisições por fase {'analysis': 90, 'discovery': 6}; por módulo {'discovery': 6, 'exposure': 20, 'sqli': 40, 'xss': 30}; estados {'completed': 13}; ignorados {'no_query_parameters': 2}; limites []; outcomes {'applicable': True, 'evaluations': 13, 'has_inconclusive': False, 'outcomes': {'confirmed': 3, 'inconclusive': 0, 'not_detected': 8, 'reflected_safe': 1, 'suspected': 1}}.
-
-
-J01/2: requisições por fase {'analysis': 20, 'discovery': 1}; por módulo {'discovery': 1, 'exposure': 20}; estados {'completed': 5}; ignorados {'no_query_parameters': 1}; limites []; outcomes {'applicable': True, 'evaluations': 5, 'has_inconclusive': False, 'outcomes': {'confirmed': 0, 'inconclusive': 0, 'not_detected': 5, 'reflected_safe': 0, 'suspected': 0}}.
-
-
-I01/3: requisições por fase {'analysis': 90, 'discovery': 6}; por módulo {'discovery': 6, 'exposure': 20, 'sqli': 40, 'xss': 30}; estados {'completed': 13}; ignorados {'no_query_parameters': 2}; limites []; outcomes {'applicable': True, 'evaluations': 13, 'has_inconclusive': False, 'outcomes': {'confirmed': 3, 'inconclusive': 0, 'not_detected': 8, 'reflected_safe': 1, 'suspected': 1}}.
-
-
-J01/3: requisições por fase {'analysis': 20, 'discovery': 1}; por módulo {'discovery': 1, 'exposure': 20}; estados {'completed': 5}; ignorados {'no_query_parameters': 1}; limites []; outcomes {'applicable': True, 'evaluations': 5, 'has_inconclusive': False, 'outcomes': {'confirmed': 0, 'inconclusive': 0, 'not_detected': 5, 'reflected_safe': 0, 'suspected': 0}}.
+* **I01 (repetições 1, 2 e 3):** 96 GETs (6 de descoberta + 90 de análise: 40 SQLi, 30 XSS, 20 Exposure); 13 avaliações concluídas (`confirmed`: 3, `suspected`: 1, `not_detected`: 8, `reflected_safe`: 1, `inconclusive`: 0); 2 alvos ignorados (`no_query_parameters`); nenhum limite atingido.
+* **J01 (repetições 1, 2 e 3):** 21 GETs (1 de descoberta + 20 Exposure); 5 avaliações concluídas (`not_detected`: 5); 1 alvo ignorado (`no_query_parameters`); nenhum limite atingido.
 
 
 ## 12. Repetibilidade
@@ -252,14 +236,9 @@ promessa de anonimato absoluto.
 
 ## 15. Reprodução, artefatos e testes
 
-Usar Python/locks e estado de código registrados. Os comandos prepare/run/analyze/export/verify são descritos no README do avaliador. Cada campanha/análise usa UUID novo e não sobrescreve dados. O pacote público permite recalcular as métricas e B sem acesso aos originais restritos.
+Usar Python/locks e estado de código registrados. Os comandos prepare/run/analyze/export/verify são descritos no [README do avaliador](../experiments/evaluation/README.md). Cada campanha/análise usa UUID novo e não sobrescreve dados. O pacote público permite recalcular as métricas e B sem acesso aos originais restritos.
 
-Pacote: `docs/evidencias/fase3/05c7eb64-2f81-4ac6-bc83-9aa3048b8db5-dfde5155-4920-465b-bced-6b3ff7405a3e`.
-
-Originais privados e análises preservadas:
-`reports/evaluation/05c7eb64-2f81-4ac6-bc83-9aa3048b8db5/`. Entradas e comandos:
-[README do avaliador](../experiments/evaluation/README.md). O
-[índice do pacote](evidencias/fase3/README.md) identifica a análise vigente.
+Pacote público verificado: `docs/evidencias/fase3/05c7eb64-2f81-4ac6-bc83-9aa3048b8db5-dfde5155-4920-465b-bced-6b3ff7405a3e` ([índice do pacote](evidencias/fase3/README.md)). Os arquivos brutos originais (`restricted`) permanecem fora do versionamento Git por política de privacidade.
 
 ```powershell
 .\.venv-evaluation\Scripts\python.exe -m experiments.evaluation.run_evaluation verify docs/evidencias/fase3/05c7eb64-2f81-4ac6-bc83-9aa3048b8db5-dfde5155-4920-465b-bced-6b3ff7405a3e
@@ -267,45 +246,8 @@ Originais privados e análises preservadas:
 .\.venv-evaluation\Scripts\python.exe -m pip check
 ```
 
-Suíte anterior: 543 aprovados; 0 falhos; 0 erros; 0 ignorados; 192.864 s.
-Testes novos intermediários (análise 1.0.2): 30 aprovados; 0 falhos; 0 erros; 0 ignorados; 8.545 s.
-Suíte intermediária (análise 1.0.2): 573 aprovados; 0 falhos; 0 erros; 0 ignorados; 200.889 s.
+No fechamento da análise 1.0.3, os 35 testes de avaliação experimental e todos os 578 testes da suíte completa (incluindo os 8 casos com navegador real) passaram sem falhas, erros ou ignorados, assim como `pip check` e `run_evaluation verify`. *(A suíte atualizada consta em [TESTES.md](TESTES.md).)* Fixtures de testes não integram a amostra experimental.
 
-Fechamento da análise 1.0.3: **35 testes novos aprovados em 20,64 s**;
-**578 aprovados na suíte completa em 210,64 s**, com zero falhos, erros,
-ignorados ou não executados. Os oito casos existentes de navegador real rodaram.
-`pip check` e `git diff --check` passaram. O comando CLI `verify` confirmou o
-pacote selecionado. Nenhum experimento formal foi repetido para corrigir o avaliador.
+Execuções não avaliadas/sem evidência verificada: `[]`.
 
-As durações acima são dos JUnit; o pytest informou 192,94 s na referência,
-8,61 s nos 30 testes novos e 200,99 s na suíte intermediária. Não houve testes não
-executados: os oito casos existentes de navegador rodaram. Os 75 testes
-relacionados também passaram em 16,95 s. Todos os novos casos são de avaliação;
-os testes antigos não foram ajustados nesta fase. Registros em
-`reports/phase3-before.xml`, `phase3-accepted-new.xml`,
-`phase3-related.xml` e `phase3-accepted-all.xml`. O fechamento da análise 1.0.3 usa
-`phase3-release-new.xml` e `phase3-release-all.xml`.
-
-Uma regressão de derivação falhou inicialmente (taxa do estrato mitigado,
-`reports/phase3-mitigated-before.xml`); após a correção passou. Três regressões
-adicionais reproduziram a falta de vínculo entre IDs em pacotes recompostos
-(`phase3-identity-before.xml`); duas reproduziram o tratamento inadequado de
-assessment ausente (`phase3-partial-before.xml`, com um caso inconclusivo aprovado).
-Esses problemas do avaliador foram corrigidos, sem alterar evidências do scanner.
-As execuções intermediárias aprovadas e as duas correções estão no
-[acompanhamento](FASE3_ACOMPANHAMENTO.md). Fixtures de testes não integram a amostra.
-
-Execuções não avaliadas/sem evidência verificada: [].
-
-Figuras derivadas: outcomes, matrices, comparison e timings (PNG/SVG em analysis/figures). Os históricos da Fase 2 e os testes com fixtures não foram incorporados às observações desta campanha. Não houve commit, push, tag ou publicação automática.
-
-A verificação final conferiu os 165 pares de relatórios e 1.011 arquivos selados
-(7.936.594 bytes incluindo o selo). A auditoria dos campos de evidência não
-encontrou corpos, cookies, autenticação, payloads ou sentinelas proibidas.
-Uma reprodução offline, com HTTP bloqueado, recalculou as três tabelas e oito
-figuras usando somente o pacote público: **11/11 arquivos idênticos byte a byte**.
-Registro privado da análise 1.0.3:
-`reports/phase3-reproduction/d15f1448-7634-4b4d-83ea-cd0719dfdf0c/verification.json`;
-auditoria: `reports/phase3-release-audit.json`. Além do subconjunto de 38 arquivos,
-foram comparadas todas as 78 fontes pré-existentes inventariadas fora do avaliador
-e de seu novo teste: nenhuma mudou. Os comandos não publicam artefatos.
+Figuras derivadas: `outcomes`, `matrices`, `comparison` e `timings` (PNG/SVG em `analysis/figures`). A verificação final conferiu os 165 pares de relatórios e 1.011 arquivos selados (7.936.594 bytes incluindo o selo). A auditoria dos campos de evidência não encontrou corpos, cookies, autenticação, payloads ou sentinelas proibidas. A reprodução offline com HTTP bloqueado recalculou as três tabelas e oito figuras usando somente o pacote público: **11/11 arquivos idênticos byte a byte**. Todas as 78 fontes pré-existentes inventariadas fora do avaliador e de seu novo teste foram comparadas e permaneceram inalteradas.

@@ -1,5 +1,4 @@
 """Offline analysis/export; no target access and no reclassification of ProbeKit."""
-from collections import Counter
 import csv
 import io
 import os
@@ -7,7 +6,7 @@ from pathlib import Path
 import shutil
 from uuid import uuid4
 
-from experiments.evaluation.common import ROOT, encoded, put, load, digest, confined, seal, verify_seal, source_state
+from experiments.evaluation.common import ROOT, put, load, digest, confined, seal, verify_seal, source_state
 from experiments.evaluation.extract import extract, verified, units_from
 from experiments.evaluation.metrics import grouped, repeatability
 from experiments.evaluation.compare_baseline import predict

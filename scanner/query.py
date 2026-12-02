@@ -5,11 +5,6 @@ from urllib.parse import parse_qsl, quote_plus, unquote_plus, urlsplit, urlunspl
 from scanner.targets import validate_target
 
 
-def parameter_names(url):
-    return list(dict.fromkeys(name for name, _ in parse_qsl(
-        urlsplit(validate_target(url)).query, keep_blank_values=True, max_num_fields=200)))
-
-
 def select_parameters(url, parameter=None, all_parameters=False):
     pairs = parse_qsl(urlsplit(validate_target(url)).query, keep_blank_values=True, max_num_fields=200)
     names = list(dict.fromkeys(name for name, _ in pairs))

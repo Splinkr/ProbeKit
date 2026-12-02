@@ -1,72 +1,71 @@
-> Este documento reproduz seções do **relatório técnico** do trabalho (`RELATORIO_TECNICO.docx`). Referências do tipo "Seção N" apontam para as seções do relatório.
+# Detectabilidade e regras de IDS
 
-# 8. Detectabilidade e transparência do tráfego
+## 1. Motivação: requisições convencionais e visibilidade defensiva
 
-## 8.1 A observação do professor
+O ProbeKit utiliza requisições HTTP `GET` convencionais. Essa característica traz duas implicações complementares, documentadas no projeto:
 
-O professor observou que o ProbeKit usa requisições HTTP convencionais. A observação pode ser lida de duas formas, e este relatório responde às duas: (a) como **limitação de cobertura** (só GET, sem POST, cabeçalhos ou autenticação; ver Seção 4.5), e (b) como **questão de detectabilidade** (o que um defensor enxerga quando o ProbeKit roda). Esta seção trata da segunda.
+1. **Limitação de cobertura:** cobre apenas parâmetros `GET` (sem `POST`, corpo JSON, cabeçalhos customizados ou autenticação — ver [Modelo de detecção](MODELO_DE_DETECCAO.md#5-limitações-do-modelo-atual)).
+2. **Detectabilidade defensiva:** o que um defensor (WAF/IDS) enxerga quando o ProbeKit executa.
 
-## 8.2 O perfil de tráfego real do ProbeKit
+## 2. Perfil de tráfego observado do ProbeKit
 
-Para descrever o tráfego sem suposições, as 15 execuções de referência (Seção 9.3) passaram por um proxy de registro em loopback que gravou cada requisição (156 no total).
+Para caracterizar o tráfego sem suposições, as 15 execuções de referência da comparação ([Comparação com outras ferramentas](COMPARACAO_FERRAMENTAS.md)) passaram por um proxy de registro em loopback (`experiments/comparison/logproxy.py`), totalizando **156 requisições**:
 
 | Aspecto | Observado |
 | --- | --- |
-| Protocolo e método | HTTP/1.1, somente GET, biblioteca `requests`, sem redirecionamentos |
+| Protocolo e método | HTTP/1.1, somente `GET`, biblioteca `requests`, sem redirecionamentos |
 | `User-Agent` | `WebVulnScanner/0.2.0` em 156 de 156 requisições |
-| Ritmo | intervalo mínimo de 0,2 s (cerca de 5 requisições por segundo); 10 requisições por parâmetro de SQLi |
-| Assinatura de SQLi | aspa simples (`%27`) seguida de `AND` e de uma comparação entre parênteses, com números fixos 17 e 23: `...%27+AND+%2817%3D17%29+AND+%27%25%27+LIKE+%27%25` |
-| Assinatura de XSS | marcador `WVX` + 24 caracteres hexadecimais + letra da sonda, e callback `globalThis.wvxss_<hex>` |
-| Assinatura de exposição | caminhos de controle `/.probekit-missing-<24 hex>-<arquivo>` e os cinco caminhos do catálogo |
+| Ritmo | Intervalo mínimo de `0,2 s` (~5 req/s); 10 requisições por parâmetro SQLi |
+| Assinatura de SQLi | Aspa simples (`%27`) seguida de `AND` e comparação entre parênteses com constantes `17` e `23` (`...%27+AND+%2817%3D17%29+AND+%27%25%27+LIKE+%27%25`) |
+| Assinatura de XSS | Marcador `WVX` + 24 hexadecimais + letra da sonda, e callback `globalThis.wvxss_<hex>` |
+| Assinatura de exposição | Caminhos de controle `/.probekit-missing-<24 hex>-<arquivo>` e os 5 caminhos do catálogo |
 
-## 8.3 Uma decisão de projeto: transparência
+## 3. Transparência como decisão de projeto
 
-O ProbeKit **não** tenta se disfarçar. Ele se identifica no `User-Agent`, usa um ritmo previsível e marcadores reconhecíveis, e não implementa as técnicas de evasão citadas na Aula 04 (fragmentação, *decoys*, falsificação de porta de origem). A escolha é coerente com o objetivo didático e com o escopo loopback: um scanner de ensino deve ser auditável e fácil de reconhecer. A consequência é que ele é **trivial de detectar**, o que é desejável para o defensor e útil para ensinar detecção.
+O ProbeKit **não** tenta se disfarçar. Ele se identifica no `User-Agent`, mantém ritmo previsível e marcadores explícitos, e não implementa técnicas de evasão (como fragmentação, *decoys* ou spoofing). A escolha é coerente com um scanner acadêmico restrito ao loopback: deve ser auditável e trivial de reconhecer em logs e IDS.
 
-## 8.4 Regras de detecção (estilo Aula 07) e verificação
+## 4. Regras de detecção (estilo Snort/Suricata) e verificação offline
 
-A partir das requisições reais, foram escritas oito regras no estilo Snort/Suricata da Aula 07 (arquivo `experiments/ids/probekit.rules`, Apêndice B). O script `experiments/ids/check_rules.py` verifica quais regras casam com as requisições registradas, com um tráfego legítimo sintético e com o ataque clássico da Aula 07. É uma **simulação de casamento de conteúdo**, não o Suricata em si.
+A partir do tráfego registrado, foram escritas oito regras no estilo Snort/Suricata ([experiments/ids/probekit.rules](../experiments/ids/probekit.rules)). O script [experiments/ids/check_rules.py](../experiments/ids/check_rules.py) simula o casamento de conteúdo dessas regras sobre as 156 requisições capturadas do ProbeKit, um conjunto de tráfego legítimo sintético e um ataque clássico (`or 1=1`):
 
-| Regra | Requisições do ProbeKit (156) | Tráfego legítimo (4) | Ataque clássico (2) |
+| Regra (`sid`) | Requisições do ProbeKit (156) | Tráfego legítimo (4) | Ataque clássico (2) |
 | --- | ---: | ---: | ---: |
-| `User-Agent: WebVulnScanner/` | 156 | 0 | 0 |
-| SQLi: aspa + `AND` + comparação | 32 | 0 | 0 |
-| SQLi: contexto `LIKE` | 24 | 0 | 0 |
-| XSS: callback `globalThis.wvxss_` | 24 | 0 | 0 |
-| XSS: marcador `WVX` | 42 | 0 | 0 |
-| Exposição: caminho `.probekit-missing` | 8 | 0 | 0 |
-| Exposição: arquivo sensível do catálogo | 8 | 0 | 0 |
-| Exemplo da Aula 07 (`or 1=1`) | **0** | 0 | 1 |
+| `User-Agent: WebVulnScanner/` (`1000201`) | 156 | 0 | 0 |
+| SQLi: aspa + `AND` + comparação (`1000202`) | 32 | 0 | 0 |
+| SQLi: contexto `LIKE` (`1000203`) | 24 | 0 | 0 |
+| XSS: callback `globalThis.wvxss_` (`1000204`) | 24 | 0 | 0 |
+| XSS: marcador `WVX` (`1000205`) | 42 | 0 | 0 |
+| Exposição: caminho `.probekit-missing` (`1000206`) | 8 | 0 | 0 |
+| Exposição: arquivo sensível do catálogo (`1000207`) | 8 | 0 | 0 |
+| Regra clássica (`or 1=1`, `1000001`) | **0** | 0 | 1 |
 
-Três lições. **Primeira:** a regra de exemplo da Aula 07 **não** detecta o ProbeKit (0 de 156), porque ele nunca envia a cadeia `or 1=1`; as sondas usam outras condições, e só regras escritas a partir do tráfego real casam. **Segunda:** a mesma regra detecta o ataque clássico no corpo de um POST (1 de 2), mas não quando a cadeia chega codificada na URL (`or+1%3D1`): uma assinatura sobre bytes brutos depende da codificação, o que reforça o aviso da Aula 07 sobre os limites de uma regra simples e sobre a necessidade de normalizar o conteúdo (por exemplo, usar o buffer decodificado do IDS). **Terceira:** regras específicas cobrem todas as 156 requisições sem nenhum alarme no tráfego legítimo sintético, mas identificam *essa ferramenta*, e não a **classe** de ataque; para a classe, regras mais genéricas (aspa, `AND`, comparação) trazem mais falsos positivos e exigem ajuste fino contínuo.
+### Principais lições
 
-## 8.5 Execução no Suricata ou Snort
+1. **Assinaturas genéricas legadas falham:** a regra clássica `or 1=1` (`1000001`) não dispara em nenhuma das 156 requisições do ProbeKit (`0/156`), pois suas sondas usam condições booleanas distintas (`17=17`, `23=23`).
+2. **Sensibilidade à codificação:** a regra `or 1=1` detecta o payload em texto claro no corpo `POST` (`1/2`), mas não quando chega URL-encoded (`or+1%3D1`), reforçando a importância de inspecionar buffers decodificados no IDS (`http.uri`).
+3. **Específico da ferramenta vs. classe de ataque:** regras baseadas em `User-Agent` (`1000201`) ou marcadores (`WVX`, `wvxss_`) atingem 100% de cobertura sem falsos positivos sobre o ProbeKit, mas identificam *a ferramenta*; detectar a *classe* de ataque de forma genérica requer regras comportamentais/estruturais sujeitas a ajuste fino.
 
-Para fechar a demonstração com o IDS de verdade, captura-se o tráfego do laboratório no Wireshark (filtro de captura `host 127.0.0.1 and port 8005`, como na Aula 07) e processa-se o arquivo de captura com o Suricata e as regras acima (procedimento no arquivo `docs/DETECTABILIDADE_IDS.md`). Resultado da execução: **[PREENCHER: alertas por `sid` registrados no `fast.log` do Suricata/Snort]**.
+Para reproduzir a verificação offline das regras:
 
-## 8.6 Resposta ao professor
+```powershell
+.\.venv\Scripts\python.exe -m experiments.ids.check_rules
+```
 
-As requisições são convencionais **por escolha**: a ferramenta é didática, segura e auditável, e não pretende ser furtiva. Isso tem duas consequências, ambas documentadas: limita a cobertura atual (só GET, ver roadmap na Seção 4.6) e faz com que o tráfego seja facilmente reconhecível por um IDS, o que foi demonstrado com regras derivadas do próprio tráfego.
+## 5. Procedimento opcional de validação em Suricata/Snort real
 
+Como validação complementar em ambiente com Wireshark (Npcap Loopback Adapter no Windows, ou `lo` no Linux) e Suricata/Snort instalados:
 
-## 8.7 Procedimento para executar as regras no Suricata (ou Snort)
-
-Pré-requisitos: Wireshark com Npcap (no Windows, instale com a opção do adaptador de captura de loopback), Suricata instalado e o laboratório rodando (`python -m experiments.sqlite_control --port 8005`).
-
-1. **Capturar o tráfego.** No Wireshark, escolha a interface de loopback (`Npcap Loopback Adapter` no Windows, `lo` no Linux) e use o filtro de captura da Aula 07: `host 127.0.0.1 and port 8005`.
-2. **Gerar o tráfego do ProbeKit** diretamente contra o laboratório (porta 8005), por exemplo:
+1. Inicie o laboratório (`python -m experiments.sqlite_control --port 8005`) e capture o tráfego de loopback com o filtro `host 127.0.0.1 and port 8005`.
+2. Gere o tráfego dos três módulos:
+   ```powershell
+   .\.venv\Scripts\python.exe main.py "http://127.0.0.1:8005/general/json/vulnerable?term=apple&lang=en" --module sqli --parameter term
+   .\.venv\Scripts\python.exe main.py "http://127.0.0.1:8005/xss/html/raw?q=demo" --module xss
+   .\.venv\Scripts\python.exe main.py http://127.0.0.1:8005/ --module exposure --exposure-profiles config backup
    ```
-   python main.py "http://127.0.0.1:8005/general/json/vulnerable?term=apple&lang=en" --module sqli --parameter term
-   python main.py "http://127.0.0.1:8005/xss/html/raw?q=demo" --module xss
-   python main.py http://127.0.0.1:8005/ --module exposure --exposure-profiles config backup
+3. Salve a captura como `captura-probekit.pcapng` e execute o IDS com o arquivo de regras do projeto:
+   ```bash
+   suricata -c suricata.yaml -r captura-probekit.pcapng -S experiments/ids/probekit.rules -l logs-suricata
+   # ou no Snort 3:
+   snort -c snort.lua -R experiments/ids/probekit.rules -r captura-probekit.pcapng -A alert_fast
    ```
-3. **Parar a captura** e salvar como `captura-probekit.pcapng`. Para ver o conteúdo em texto claro, use *Follow TCP Stream* (Aula 07) e o filtro de exibição `http`.
-4. **Rodar o Suricata sobre o arquivo de captura**, carregando somente as regras do ProbeKit:
-   ```
-   suricata -c <caminho>\suricata.yaml -r captura-probekit.pcapng -S experiments/ids/probekit.rules -l logs-suricata
-   ```
-   No Snort 3 o equivalente é `snort -c snort.lua -R experiments/ids/probekit.rules -r captura-probekit.pcapng -A alert_fast` (confira a sintaxe da sua versão).
-5. **Ler os alertas** em `logs-suricata/fast.log` (e `eve.json`) e contar por `sid`. Compare com a tabela da Seção 8.4: a regra 1000201 (User-Agent) deve casar todas as requisições do ProbeKit; a 1000001 (exemplo da Aula 07) não deve casar nenhuma.
-6. **Registrar** no relatório (Seção 8.5) os alertas obtidos e eventuais diferenças em relação à simulação (`experiments/ids/check_rules.py`), explicando-as. Por exemplo, o Suricata pode agrupar ou reordenar segmentos TCP, e um buffer decodificado (`http.uri`) exige trocar o conteúdo das regras pelas formas decodificadas.
-
-**Tarefa da Aula 07 (opcional):** rode também a regra de exemplo da aula contra uma requisição de login do Juice Shop com o payload de SQL Injection no corpo, e compare com o resultado do ProbeKit.
+4. Confira `logs-suricata/fast.log` e `eve.json`: espera-se disparo da regra `1000201` (`User-Agent`) em todas as requisições do ProbeKit e nenhum disparo da regra `1000001` (`or 1=1`).

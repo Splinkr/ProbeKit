@@ -1,8 +1,6 @@
-> Este documento reproduz seções do **relatório técnico** do trabalho (`RELATORIO_TECNICO.docx`). Referências do tipo "Seção N" apontam para as seções do relatório.
+# Modelo de detecção
 
-# 4. Modelo de detecção
-
-## 4.1 Princípio: detecção diferencial com controles e abstenção
+## 1. Princípio: detecção diferencial com controles e abstenção
 
 O ProbeKit não procura "assinaturas" de vulnerabilidade na resposta. Ele **compara respostas**: coleta referências estáveis, envia sondas de ataque e controles negativos, e só classifica como `confirmed` quando o comportamento observado é explicado pela vulnerabilidade e **não** pelos controles. A decisão é determinística, baseada em regras (não há aprendizado de máquina), e cada critério fica registrado no relatório (`checks`), de modo que a conclusão pode ser auditada. Quando faltam dados ou controles, a ferramenta se abstém (`suspected` ou `inconclusive`) em vez de arriscar um palpite.
 
@@ -16,7 +14,7 @@ O ProbeKit não procura "assinaturas" de vulnerabilidade na resposta. Ele **comp
 | `not_detected` | o plano executado não demonstrou a falha; **não** prova que ela não existe |
 | `reflected_safe` | (XSS) a entrada é refletida, mas em contexto inerte ou com escape |
 
-## 4.2 SQL Injection: plano de sondas e critérios
+## 2. SQL Injection: plano de sondas e critérios
 
 Para cada parâmetro GET testado, o ProbeKit envia `samples + 8` requisições (10 no padrão), alterando **somente** o valor do parâmetro e preservando os demais byte a byte. Seja `t` o valor de referência (por exemplo, `apple`):
 
@@ -39,7 +37,7 @@ A classificação usa dez critérios: coleta completa; referência não vazia e 
 - `inconclusive`: coleta incompleta, referência instável ou resposta inadequada (por exemplo, página de erro com HTTP 200);
 - `not_detected`: tudo coletado com qualidade, mas sem demonstração da falha.
 
-## 4.3 XSS refletido: marcadores, contexto e execução
+## 3. XSS refletido: marcadores, contexto e execução
 
 Cada parâmetro recebe um marcador exclusivo (`WVX` mais 24 caracteres hexadecimais e uma letra por sonda). O modelo:
 
@@ -51,11 +49,11 @@ Cada parâmetro recebe um marcador exclusivo (`WVX` mais 24 caracteres hexadecim
 
 `confirmed` exige reflexão em contexto potencialmente executável **e** execução observada no navegador, com o controle negativo sem execução. Sem navegador, o melhor resultado é `suspected`. Se não há reflexão nos dois marcadores, as cinco sondas de ataque são dispensadas e o resultado é `not_detected`.
 
-## 4.4 Exposição de arquivos: referências e controles inexistentes
+## 4. Exposição de arquivos: referências e controles inexistentes
 
 O catálogo é fechado: no máximo cinco caminhos (`.env`, `config.ini`, `backup.sql`, `config.ini.bak`, `.git/HEAD`) em um diretório-base escolhido explicitamente. Para cada arquivo, a ferramenta faz quatro requisições: dois **controles** com caminhos inexistentes, de nome aleatório (`/.probekit-missing-<hex>-<arquivo>`), e duas **referências** ao arquivo real. A análise procura assinaturas estruturais (atribuições `CHAVE=valor` com indicadores de credencial ou banco, `CREATE TABLE` e `INSERT INTO`, referência Git), descarta HTML, páginas de erro e documentos públicos (README, LICENSE) e compara com os controles para reconhecer *fallbacks*. `confirmed` exige HTTP 200 estável, estrutura compatível com o tipo esperado, ausência de HTML e diferença em relação aos caminhos inexistentes. Valores e chaves encontrados **nunca** são gravados.
 
-## 4.5 Limitações do modelo atual
+## 5. Limitações do modelo atual
 
 - SQLi: só GET, contexto textual entre aspas simples; não cobre contexto numérico, SQLi temporal (time-based), UNION, bancos além dos reconhecidos pelas assinaturas, nem escrita.
 - XSS: só XSS refletido por GET; não cobre XSS armazenado, DOM XSS nem eventos que exigem interação; a confirmação depende de Node e Edge/Chrome instalados.
@@ -63,15 +61,15 @@ O catálogo é fechado: no máximo cinco caminhos (`.env`, `config.ini`, `backup
 - Descoberta: HTML estático; em aplicações de página única (como o Juice Shop) enxerga pouco.
 - Critérios e limiares são fixos e foram calibrados em um conjunto pequeno de laboratórios.
 
-## 4.6 Como o modelo pode evoluir
+## 6. Como o modelo pode evoluir
 
 | Horizonte | Evolução | Motivação |
 | --- | --- | --- |
-| Curto | Suporte a POST, JSON, cabeçalhos e cookies nas sondas | O enunciado sugere fuzzing de cabeçalhos e formulários; hoje só GET |
+| Curto | Suporte a POST, JSON, cabeçalhos e cookies nas sondas | Ampliar a cobertura além de parâmetros GET (*fuzzing* de cabeçalhos e formulários) |
 | Curto | SQLi em contexto numérico, UNION e temporal | Cobertura de técnicas que já são padrão em ferramentas como o sqlmap |
 | Curto | XSS armazenado e DOM; mais perfis de exposição | Ampliar a cobertura sem alterar a lógica de classificação |
 | Médio | Descoberta com JavaScript (navegador sem interface) | Aplicações de página única, como o Juice Shop, hoje ficam quase invisíveis |
 | Médio | Calibrar critérios com mais dados e medir sensibilidade | Hoje os critérios são fixos e foram validados em poucos casos |
-| Médio | Classificador estatístico sobre as características já extraídas (`sqli_features.py`), usado como camada adicional e **sem** substituir os controles | Reduzir abstenções (por exemplo, o caso X06) mantendo a explicabilidade |
+| Médio | Classificador estatístico sobre as características já extraídas (`scanner/sqli_features.py`), usado como camada adicional e **sem** substituir os controles | Reduzir abstenções (por exemplo, o caso X06) mantendo a explicabilidade |
 | Longo | Saída em formato padronizado (por exemplo SARIF) e integração com CI e SIEM | O resumo `findings.json` já separa alertas de evidências |
-| Longo | Comparação contínua com sqlmap e ZAP no mesmo conjunto de casos | Transformar a Seção 9 em teste de regressão de qualidade |
+| Longo | Comparação contínua com sqlmap e ZAP no mesmo conjunto de casos | Transformar o protocolo de [Comparação com outras ferramentas](COMPARACAO_FERRAMENTAS.md) em regressão periódica |

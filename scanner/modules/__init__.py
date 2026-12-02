@@ -1,1 +1,1 @@
-"""Detectores controlados; o MVP implementa SQLi na busca local do Juice Shop."""
+"""Detectores controlados do ProbeKit (SQLi, XSS refletido e exposição de arquivos)."""

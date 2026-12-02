@@ -3,6 +3,8 @@
 Scanner acadêmico de aplicações web locais, desenvolvido para **SIN 451 — Segurança da Informação (UFV)**. Realiza descoberta HTML estática e análise de **SQL Injection**, **XSS refletido** e **exposição de arquivos sensíveis**, gerando relatórios JSON verificáveis com evidências e limites explícitos.
 
 > **Escopo seguro por construção:** o ProbeKit atua exclusivamente em `localhost` / IPs loopback, envia apenas requisições `GET`, não segue redirecionamentos e não executa autenticação, escrita ou exploração destrutiva.
+>
+> **Resumo da entrega (`v0.2.0`):** **579 testes automatizados** (incluindo 8 casos com navegador real), **165 execuções experimentais verificáveis** (pacote selado por SHA-256 em [docs/evidencias/fase3/](docs/evidencias/fase3/README.md)) com **0 falsos positivos confirmados**, regras de detectabilidade IDS e protocolo de comparação com `sqlmap` e OWASP ZAP.
 
 ---
 
@@ -182,11 +184,11 @@ Cada execução gera três arquivos no diretório de `--output` (padrão `report
 | [.devcontainer/](.devcontainer/) | Configuração do GitHub Codespaces (`devcontainer.json`) com Python 3.13, Node.js 24 e Docker-in-Docker. |
 | [.vscode/](.vscode/) | Tarefas prontas (`tasks.json`) para disparar a demonstração ao vivo no Codespaces com `Ctrl+Shift+B`. |
 | [scanner/](scanner/) | Núcleo do scanner: validação loopback (`targets.py`), cliente HTTP e worker (`http_client.py`, `transport*.py`), descoberta (`discovery.py`), pipeline (`pipeline.py`), detectores (`modules/`, `sqli_*.py`, `xss_*.py`, `exposure_*.py`), privacidade e relatórios (`privacy.py`, `reporter.py`, `findings_report.py`). |
-| [experiments/](experiments/) | Laboratórios locais fictícios com gabarito (incluindo `sqlite_control.py`, `xss_lab.py`, `exposure_lab.py`) e scripts da campanha experimental (`experiments/evaluation/`). |
+| [experiments/](experiments/) | Laboratórios locais fictícios com gabarito (`sqlite_control.py`, `xss_lab.py`, `exposure_lab.py`), campanha experimental ([experiments/evaluation/](experiments/evaluation/README.md)), scripts de comparação com `sqlmap`/ZAP (`experiments/comparison/`) e regras IDS (`experiments/ids/`). |
 | [scripts/](scripts/) | Script de demonstração ponta a ponta para Codespaces/Bash (`demo_codespace.sh`), helper de replay XSS em navegador (`confirm-xss.mjs`) e scripts auxiliares de ambiente/Juice Shop. |
-| [lab/](lab/) | Documentação e arquivos do alvo adicional opcional OWASP Juice Shop ([lab/README.md](lab/README.md)). |
-| [tests/](tests/) | Suíte automatizada `pytest` cobrindo contratos de CLI, descoberta, SQLi, XSS (inclusive navegador real), exposure, privacidade, limites e integridade de relatórios. |
-| [docs/](docs/) | Documentação técnica completa do projeto ([índice](docs/README.md)). |
+| [lab/](lab/) | Documentação e arquivos opcionais do OWASP Juice Shop ([lab/README.md](lab/README.md)). |
+| [tests/](tests/) | Suíte automatizada `pytest` (**579 testes**) cobrindo contratos de CLI, descoberta, SQLi, XSS (inclusive navegador real), exposure, privacidade, limites, integridade de relatórios e avaliação experimental. |
+| [docs/](docs/) | Documentação técnica para avaliação, roteiro de apresentação e pacote experimental selado ([índice](docs/README.md), [evidencias/fase3/](docs/evidencias/fase3/README.md)). |
 
 ---
 
@@ -239,11 +241,11 @@ O servidor `experiments.sqlite_control` simula rotas vulneráveis e rotas segura
 .\.venv\Scripts\python.exe -m experiments.sqlite_control --port 8005
 ```
 
-**Terminal 2** (executa o scan integrado com os três módulos):
+**Terminal 2** (executa o scan integrado com os três módulos; passe `--evidence-profile restricted` se quiser exibir URLs e parâmetros legíveis localmente em vez do perfil padrão anonimizado `shareable`):
 
 ```powershell
 $env:PYTHONUTF8 = '1'
-.\.venv\Scripts\python.exe main.py scan http://127.0.0.1:8005/probekit-lab --modules sqli xss exposure --exposure-profiles config backup --xss-browser --max-requests 100 --output reports/demo/three-modules.json
+.\.venv\Scripts\python.exe main.py scan http://127.0.0.1:8005/probekit-lab --modules sqli xss exposure --exposure-profiles config backup --xss-browser --max-requests 100 --evidence-profile restricted --output reports/demo/three-modules.json
 ```
 
 Exemplos de uso direto por módulo:
@@ -283,20 +285,29 @@ Exemplos de uso direto por módulo:
 
 ### Suíte de testes automatizados
 
-Os testes usam servidores loopback efêmeros locais (sem depender de rede externa ou do Juice Shop):
+Os testes usam servidores loopback efêmeros locais (sem depender de rede externa):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+# Suíte completa no Windows (579 testes, requer ambiente de avaliação + clone Juice Shop)
+.\.venv-evaluation\Scripts\python.exe -m pytest -q
+
+# Suíte principal no Windows (544 testes, sem o módulo de avaliação experimental)
+.\.venv\Scripts\python.exe -m pytest -q --ignore=tests/test_experimental_evaluation.py
 ```
 
-Para reproduzir a suíte completa de avaliação experimental (que inclui geração de gráficos com Matplotlib em ambiente isolado `.venv-evaluation`), consulte [experiments/evaluation/README.md](experiments/evaluation/README.md). Detalhes do alvo opcional Juice Shop estão em [lab/README.md](lab/README.md).
+```bash
+# Codespaces / Linux (541 testes core)
+python3 -m pytest -q --ignore=tests/test_bootstrap_integrity.py --ignore=tests/test_experimental_evaluation.py
+```
+
+Para reproduzir a campanha de avaliação experimental e a geração de figuras em ambiente isolado `.venv-evaluation`, consulte [experiments/evaluation/README.md](experiments/evaluation/README.md). Detalhes do alvo opcional Juice Shop estão em [lab/README.md](lab/README.md).
 
 ---
 
 ## 9. Documentação complementar
 
-* **Para entender e avaliar o projeto:** [Propósito e diferencial](docs/PROPOSITO_E_DIFERENCIAL.md) · [Arquitetura](docs/ARQUITETURA.md) · [Modelo de detecção](docs/MODELO_DE_DETECCAO.md) · [Comparativo e limitações](docs/COMPARATIVO_E_LIMITACOES.md) · [Resultados experimentais](docs/RESULTADOS_EXPERIMENTAIS.md) · [Comparação com sqlmap e ZAP](docs/COMPARACAO_FERRAMENTAS.md)
+* **Para entender e avaliar o projeto:** [Propósito e diferencial](docs/PROPOSITO_E_DIFERENCIAL.md) · [Arquitetura](docs/ARQUITETURA.md) · [Modelo de detecção](docs/MODELO_DE_DETECCAO.md) · [Resultados experimentais](docs/RESULTADOS_EXPERIMENTAIS.md) · [Protocolo experimental](docs/AVALIACAO_EXPERIMENTAL.md) · [Comparação com sqlmap e ZAP](docs/COMPARACAO_FERRAMENTAS.md) · [Comparativo e limitações](docs/COMPARATIVO_E_LIMITACOES.md)
 * **Segurança e análise de ameaças:** [Impacto e mitigação](docs/IMPACTO_E_MITIGACAO.md) · [Detectabilidade e regras de IDS](docs/DETECTABILIDADE_IDS.md)
-* **Roteiros e detalhes por módulo:** [Demonstração curta](docs/DEMONSTRACAO.md) · [Descoberta](docs/DESCOBERTA.md) · [SQLi](docs/SQLI_GENERALIZADO.md) · [XSS](docs/XSS_REFLETIDO.md) · [Exposure](docs/EXPOSICAO_ARQUIVOS.md) · [Testes](docs/TESTES.md) · [Índice completo](docs/README.md)
+* **Apresentação e testes:** [Demonstração prática](docs/DEMONSTRACAO.md) · [Roteiro da apresentação](docs/ROTEIRO_APRESENTACAO.md) · [Suíte de testes](docs/TESTES.md) · [Índice completo](docs/README.md)
 
-*(Nota: o repositório ainda não possui arquivo de licença definido.)*
+Projeto acadêmico desenvolvido para **SIN 451 — Segurança da Informação (UFV)**.

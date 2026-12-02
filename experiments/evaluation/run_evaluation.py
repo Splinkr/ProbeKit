@@ -1,5 +1,4 @@
 """Versioned evaluator CLI; only run contacts authorized loopback laboratories."""
-import argparse
 from contextlib import contextmanager
 from collections import Counter
 from datetime import datetime, timezone

@@ -1,5 +1,4 @@
 """Academic Markdown generated from the verified public package only."""
-from collections import Counter
 from pathlib import Path
 import xml.etree.ElementTree as ET
 

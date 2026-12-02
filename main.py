@@ -165,7 +165,7 @@ def scan_main(argv: list[str]) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = SafeArgumentParser(
         description="Referências HTTP locais, SQLi/XSS por parâmetro GET e exposição de arquivos com controles.",
-        epilog="Descoberta HTML: main.py discover URL --help. Fluxo completo: main.py scan URL --help",
+        epilog="Subcomandos: main.py discover URL --help | main.py scan URL --help | main.py verify-report MANIFESTO --help",
     )
     parser.add_argument("url", help="URL http(s) em localhost ou IP loopback")
     parser.add_argument("--module", choices=("baseline", "sqli", "xss", "exposure"), default="baseline", help="Modo de execução (padrão: baseline)")

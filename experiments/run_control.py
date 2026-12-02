@@ -1,6 +1,5 @@
 """Avalia os dois endpoints com o mesmo scanner, sem alterar a classificação."""
 
-import argparse
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -107,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         summary = run_experiment(args.base_url, args.output_dir, repetitions=args.repetitions, evidence_profile=args.evidence_profile)
     except (ValueError, OSError) as error:
-        parser.exit(1, "Erro no experimento; confira configura??o e persist?ncia.\n")
+        parser.exit(1, "Erro no experimento; confira configuração e persistência.\n")
     for run in summary["runs"]:
         print(f"{run['endpoint']} #{run['repetition']}: {run['outcome']}, achados={run['findings']}, {run['report']}")
     print(f"Métricas observadas: {summary['metrics']}")

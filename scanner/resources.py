@@ -81,7 +81,7 @@ def bind_resources(report, client):
                  'ignored_targets', 'endpoints', 'analyses'):
         value = getattr(report, name, None)
         if isinstance(value, list) and not isinstance(value, BudgetList):
-            setattr(report, name, BudgetList(value, client.resources, soft=name in {'ignored_targets', 'execution_errors'}))
+            setattr(report, name, BudgetList(value, client.resources, soft=name == 'ignored_targets'))
 
 
 class BudgetList(list):

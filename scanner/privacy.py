@@ -21,23 +21,23 @@ TEXT = {'title', 'rationale', 'evidence', 'potential_impact', 'recommended_mitig
 FIELDS = set('''experiment scanner_version python_version repetitions_per_endpoint positive_definition dataset_before
 dataset_after runs metrics true_positive true_negative false_positive false_negative dataset_unchanged same_baseline_products expectations_matched case target
 outcomes expected_outcomes expectation_matched transport_errors repetition expected_positive metric
-baseline_product_count baseline_product_ids_sha256 report outcome schema_version outcome resource_limits mode target_source started_at finished_at settings summary responses errors
+baseline_product_count baseline_product_ids_sha256 report outcome schema_version resource_limits mode target_source started_at finished_at settings summary responses errors
 execution_errors comparisons findings probes assessment parameter_results exposure_results discovery
 targets requests stop_reasons skipped endpoints pages candidates ignored_targets analysis_summary
-collection_status url_redacted anonymized analyses resource_limits profiles store_content store_key_names store_values run_id snapshot_id producer_version evidence_profile anonymized source_report
+collection_status url_redacted anonymized analyses profiles store_content store_key_names store_values run_id snapshot_id producer_version evidence_profile source_report
 source_sha256 report_type scan_status by_module total confirmed suspected applicable evaluations
-outcomes has_inconclusive not_detected reflected_safe inconclusive status confidence category module
+has_inconclusive not_detected reflected_safe inconclusive status confidence category module
 vulnerability_type evidence_request_ids request_id collected_at status_code content_type size_bytes
 body_sha256 elapsed_ms method role response_received product_count product_ids_sha256 context features
 format strategy fingerprint result_count nonempty valid error_like content_format active_script_marker
-checks browser_evidence confirmed target_network_requests csp_preserved depth source sources kind
-phase profile file_path expected_kind reachable requests_attempted responses_received findings errors
+checks browser_evidence target_network_requests csp_preserved depth source sources kind
+phase profile file_path expected_kind reachable requests_attempted responses_received
 requests_used discovery_requests analysis_requests requests_remaining endpoints_discovered parameters_analyzed
 targets_ignored unique_parameters_analyzed files_analyzed pages_fetched queued_remaining parameters
 provided_manually discovered_automatically observed_urls location field_type samples timeout_seconds
 max_requests interval_seconds max_body_bytes follow_redirects scope planned_requests confirmation_scope
 max_depth max_pages submit_forms global_request_budget modules xss_browser exposure_profiles browser_requested
-shared_global_budget required_requests remaining_requests sqli_context context baseline_request_id
+shared_global_budget required_requests remaining_requests sqli_context baseline_request_id
 compared_request_id status_changed content_type_changed size_delta_bytes body_changed sample_similarity
 compared_sample_bytes strong_signature is_html public_document assignment_count section_count indicators
 normalized_sha256 max_urls max_candidates max_url_length max_metadata_bytes max_total_body_bytes
@@ -47,9 +47,10 @@ ENUMS = set('''sqlite_positive_negative_control general_sqli true_positive true_
 completed incomplete interrupted limited running pending skipped failed received execution_error GET manual
 automatic html_link get_form configured_profile query form same_origin_loopback loopback_only like quoted
 reflected_xss file_exposure controlled_boolean_read_condition high medium low config backup dotenv git head
-unknown html json text structured generic baseline_1 baseline_2 true_1 true_2 false_1 false_2 error recovery
+unknown html json text structured generic baseline_1 baseline_2 quote escaped_quote literal_control
+true_1 true_2 false_1 false_2 true_17 false_17 true_23 false_23 error recovery
 marker_1 marker_2 escape attack_html attack_attribute attack_single attack_double reference control
-not_requested not_needed unavailable verified success timeout connection_error http_error tls_error
+not_requested not_needed unavailable verified success timeout connection_error http_error tls_error transport_error
 response_too_large request_limit deadline_exceeded total_body_limit max_urls max_candidates max_url_length
 max_metadata_bytes max_total_body_bytes max_pages max_depth max_requests user_interrupt checkpoint_error
 insufficient_global_budget different_origin invalid_base invalid_or_non_loopback_url unsupported_form_method
@@ -57,8 +58,8 @@ no_query_parameters duplicate_target form_reference_values_unavailable discovery
 discovery_http_error redirect_not_followed unsupported_parameter_reference outside_authorized_origin
 boolean_pair_1 boolean_pair_2 ini repository git_head sql_backup config_backup control_1 control_2
 reference_1 reference_2 invalid_json collection_values canonical_json unsupported unsupported_media_type
-collection_ids:id normalized_text normalized_html text/html text/plain application/json
-sql_injection reflected_xss sensitive_file_exposure'''.split())
+collection_ids:id collection_ids:sku collection_ids:code normalized_text normalized_html visible_text
+text/html text/plain application/json sql_injection sensitive_file_exposure isolated_browser_response_replay'''.split())
 
 
 class EvidencePolicy:
@@ -149,11 +150,14 @@ class EvidencePolicy:
 
 # Gerado dos nomes de critérios existentes e revisado como lista estática;
 # não se expande a partir de dados coletados.
-CRITERIA = set('''all_requests_completed baseline_nonempty baseline_stable recovery_matches new_sql_error
-boolean_pair_1 boolean_pair_2 all_parameters_conclusive exclusive_markers_and_recovery
-two_independent_markers executable_html_context browser_execution references_http_200
-content_matches_expected controls_negative references_stable recovery_stable no_html_fallback
-reference_recovery_match stable_references stable_recovery markers_reflected strong_signature
-structured_content dotenv_assignments backup_sql git_config git_reference private_key'''.split())
-
-CRITERIA.update(['all_requests_completed', 'application_setting', 'baseline_nonempty', 'baseline_stable', 'browser_execution_observed', 'content_matches_expected', 'controls_negative', 'controls_stable', 'credential_setting', 'database_setting', 'different_from_missing_paths', 'escaped_quote_control_empty', 'exclusive_markers_and_recovery', 'false_responses_stable', 'git_reference', 'literal_control_empty', 'new_sql_error', 'not_html_or_public_document', 'potentially_executable_context', 'recovery_matches', 'references_http_200', 'references_stable', 'sql_data_statement', 'sql_schema', 'two_marker_reflections'])
+CRITERIA = set('''all_requests_completed application_setting backup_sql baseline_nonempty baseline_stable
+boolean_pair_1 boolean_pair_2 boolean_pair_17 boolean_pair_23 all_parameters_conclusive
+browser_execution browser_execution_observed content_matches_expected controls_negative
+controls_stable credential_setting database_setting different_from_missing_paths
+dotenv_assignments escaped_quote_control_empty exclusive_markers_and_recovery
+executable_html_context false_responses_stable git_config git_reference literal_control_empty
+markers_reflected new_sql_error no_html_fallback not_html_or_public_document
+potentially_executable_context private_key recovery_matches recovery_stable
+reference_recovery_match references_http_200 references_stable sql_data_statement sql_schema
+stable_recovery stable_references strong_signature structured_content
+two_independent_markers two_marker_reflections'''.split())

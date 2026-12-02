@@ -1,4 +1,4 @@
-"""Comparação observacional; a classificação de vulnerabilidades virá depois."""
+"""Comparação observacional de respostas HTTP (referência/baseline)."""
 
 from difflib import SequenceMatcher
 

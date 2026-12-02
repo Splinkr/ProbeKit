@@ -1,95 +1,91 @@
 # Demonstração curta — ProbeKit
 
-Roteiro de aproximadamente cinco minutos, com dados exclusivamente fictícios.
-Use Windows 11, ambiente Python preparado pelo [README](../README.md) e dois
-terminais PowerShell abertos na raiz do repositório. Para confirmar XSS,
-tenha Node.js 24 e Edge/Chrome instalados. Não é necessário Juice Shop ou Docker.
+Roteiro prático (~5 minutos) usando exclusivamente o laboratório local com dados fictícios (`experiments/sqlite_control.py`), sem necessidade de Docker ou OWASP Juice Shop.
 
-## 1. Iniciar o laboratório
+---
 
-No primeiro terminal, mantenha o servidor aberto:
+## Opção 1 — Apresentação rápida no GitHub Codespaces / Bash
+
+Se estiver no **GitHub Codespaces** (ou ambiente Bash com `.venv` configurada):
+
+1. Pressione **`Ctrl+Shift+B`** (tarefa padrão definida em [.vscode/tasks.json](../.vscode/tasks.json)) ou execute:
+   ```bash
+   bash scripts/demo_codespace.sh
+   ```
+2. O script executa automaticamente:
+   - Validação de confinamento de escopo (bloqueio pré-rede de `http://example.com` com código `2`);
+   - Subida do laboratório local em `127.0.0.1:8005`;
+   - `discover` e `scan` integrado (`sqli`, `xss` com `--xss-browser` automático quando há Node + navegador, e `exposure` com perfis `config backup`);
+   - Verificação criptográfica dos manifestos com `verify-report`;
+   - Impressão da comparação rota vulnerável vs. controle seguro e tabela consolidada no terminal, salvando os artefatos em `demo_output/` e encerrando o servidor ao final.
+
+---
+
+## Opção 2 — Demonstração local passo a passo (Windows 11 / PowerShell)
+
+Prepare o ambiente conforme o [README](../README.md) e abra dois terminais PowerShell na raiz do repositório. Para confirmação XSS em navegador (`--xss-browser`), tenha Node.js 24 e Edge/Chrome instalados.
+
+### 1. Iniciar o laboratório local
+
+No **Terminal 1**:
 
 ```powershell
 .\.venv\Scripts\python.exe -m experiments.sqlite_control --port 8005
 ```
 
-O servidor escuta somente em `127.0.0.1`. Se a porta estiver ocupada, use outra
-nos dois terminais. A página `/probekit-lab` liga buscas SQLite por concatenação
-e bindings, reflexão HTML direta e escapada e documentação pública. O catálogo
-de arquivos é verificado separadamente, sem depender de links visíveis.
+O servidor escuta somente em `127.0.0.1`. A página `/probekit-lab` liga buscas SQLite por concatenação e *bindings*, reflexão HTML direta e escapada, e documentação pública. O catálogo de arquivos é testado no caminho raiz do laboratório.
 
-## 2. Descobrir e analisar com os três módulos
+### 2. Executar o scan integrado com os três módulos
 
-No segundo terminal:
+No **Terminal 2** (usando `--evidence-profile restricted` para visualizar rotas e parâmetros legíveis na demonstração; fora da demo, o padrão da CLI é `shareable`):
 
 ```powershell
 $env:PYTHONUTF8 = '1'
-.\.venv\Scripts\python.exe main.py scan http://127.0.0.1:8005/probekit-lab --modules sqli xss exposure --exposure-profiles config backup --xss-browser --max-requests 100 --output reports/demo/three-modules.json
+.\.venv\Scripts\python.exe main.py scan http://127.0.0.1:8005/probekit-lab --modules sqli xss exposure --exposure-profiles config backup --xss-browser --max-requests 100 --evidence-profile restricted --output reports/demo/three-modules.json
 ```
 
-No laboratório fornecido, a execução real na instalação limpa da etapa 9
-produziu **92 GETs** e:
+Resultado esperado com navegador disponível (**92 GETs**, 12 avaliações no total):
 
-| Módulo | confirmed | suspected | inconclusive | not_detected | reflected_safe |
-| --- | --- | --- | --- | --- | --- |
-| SQLi | 1 | 0 | 0 | 3 | 0 |
-| XSS | 1 | 0 | 0 | 2 | 1 |
-| exposure | 2 | 0 | 0 | 2 | 0 |
+| Módulo | `confirmed` | `suspected` | `inconclusive` | `not_detected` | `reflected_safe` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `sqli` | 1 | 0 | 0 | 3 | 0 |
+| `xss` | 1 | 0 | 0 | 2 | 1 |
+| `exposure` | 2 | 0 | 0 | 2 | 0 |
 
-Mostre os resultados efetivamente impressos pelo scan. A confirmação SQLi
-refere-se à consulta vulnerável; a busca com bindings não foi confirmada.
-XSS exige o callback inofensivo observado; HTML escapado ficou `reflected_safe`.
-Exposure confirmou configuração e backup fictícios; arquivo bloqueado e
-documentação pública não foram confirmados. São 12 avaliações (oito de
-parâmetros/módulos e quatro arquivos), não 92 vulnerabilidades.
+* **SQLi:** `confirmed` na rota por concatenação; `not_detected` na rota parametrizada (e nos parâmetros das rotas XSS/documentação).
+* **XSS:** `confirmed` via callback inofensivo no replay isolado; HTML escapado classificado como `reflected_safe`. *(Sem Node/Edge, omita `--xss-browser`: o XSS vulnerável permanece `suspected`.)*
+* **Exposure:** `confirmed` para `.env` e `backup.sql` fictícios; `not_detected` para arquivos bloqueados/ausentes.
 
-Sem navegador/Node, omita `--xss-browser`. Nesse caso, a expectativa empírica
-é XSS `suspected`, mantendo o controle escapado `reflected_safe`. Não apresente
-essa execução como XSS confirmado.
+### 3. Inspecionar achados, manifesto e orçamento compartilhado
 
-## 3. Consultar evidências e orçamento
-
-Abra primeiro `reports/demo/findings.json`, gerado automaticamente ao lado de
-`three-modules.json`. Ele mostra somente confirmações e suspeitas, com impacto,
-mitigação e IDs de evidência. Na referência acima são quatro confirmações:
-uma SQLi, uma XSS e dois arquivos. Sem navegador, a XSS permanece suspeita.
-Para aprofundar a análise, consulte os IDs no relatório técnico indicado por
-`source_report`; o resumo não substitui as evidências completas.
+Verifique a integridade do manifesto offline e inspecione `reports/demo/findings.json` e `reports/demo/three-modules.json`:
 
 ```powershell
+.\.venv\Scripts\python.exe main.py verify-report reports/demo/three-modules.json.manifest.json
+
 $demoReport = Get-Content -Raw -Encoding UTF8 reports/demo/three-modules.json | ConvertFrom-Json
 $demoReport.summary | Format-List
 $demoReport.exposure_results | Select-Object url, @{Name='resultado'; Expression={$_.assessment.outcome}}
 ```
 
-Abra no JSON uma avaliação de cada módulo: mostre critérios, IDs, justificativa
-e limitações. Arquivos não têm conteúdo ou valores sensíveis no relatório.
-Para mostrar orçamento compartilhado, repita com destino diferente:
+Para demonstrar o **orçamento compartilhado** sem falsos negativos (`--max-requests 84`):
 
 ```powershell
-.\.venv\Scripts\python.exe main.py scan http://127.0.0.1:8005/probekit-lab --modules sqli xss exposure --exposure-profiles config backup --xss-browser --max-requests 84 --output reports/demo/budget-84.json
+.\.venv\Scripts\python.exe main.py scan http://127.0.0.1:8005/probekit-lab --modules sqli xss exposure --exposure-profiles config backup --xss-browser --max-requests 84 --evidence-profile restricted --output reports/demo/budget-84.json
 ```
 
-A referência real foi 84/84 GETs, dois arquivos analisados e dois backups
-ignorados por saldo. O resumo deve indicar alvos não concluídos; não são
-`not_detected`. Como controle adicional opcional, todos os status abaixo são
-200, mas o conteúdo é fallback HTML:
+São consumidos `84/84` GETs, com os dois arquivos de backup registrados como alvos ignorados por falta de saldo (nunca convertidos em `not_detected`).
+
+Para demonstrar a **resistência a fallback HTML HTTP 200** no módulo `exposure`:
 
 ```powershell
 .\.venv\Scripts\python.exe main.py http://127.0.0.1:8005/exposure-lab/fallback/ --module exposure --exposure-profiles config backup --max-requests 16 --output reports/demo/fallback.json
 ```
 
-A referência foi quatro `not_detected`, sem exposição confirmada.
+Todos os caminhos retornam `not_detected` apesar do HTTP 200, pois correspondem aos controles inexistentes e têm conteúdo HTML.
 
-## 4. Encerrar e explicar limites
+---
 
-Use Ctrl+C no servidor do primeiro terminal. No `scan`, Ctrl+C preserva um
-checkpoint quando possível e retorna 130. Não sobrescreva evidências históricas
-de `docs/evidencias/`; os comandos usam apenas `reports/demo/`.
+## 4. Encerrar e resumir limites
 
-Explique os limites: descoberta HTML estática; SQLi textual em perfis
-LIKE/igualdade entre aspas; XSS confirmado somente com navegador isolado;
-catálogo de cinco caminhos exposure. Resultados negativos não garantem
-segurança universal, e exposição estrutural não comprova que existam segredos
-válidos. Os resultados desta etapa de preparação estão registrados em
-[PUBLICACAO.md](PUBLICACAO.md).
+Encerre o laboratório no Terminal 1 com `Ctrl+C`. Para arquitetura completa e resultados da avaliação experimental, consulte [Arquitetura](ARQUITETURA.md) e [Resultados experimentais](RESULTADOS_EXPERIMENTAIS.md).

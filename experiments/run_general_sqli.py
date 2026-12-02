@@ -1,8 +1,6 @@
 """Experimento reproduzível dos perfis e formatos SQLi, sem alterar resultados."""
 
-import argparse
 from dataclasses import dataclass
-import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -98,9 +96,9 @@ def main(argv=None):
     try:
         summary = run_experiment(args.base_url, args.output_dir, case_names=args.case, juice_shop_url=args.juice_shop_url, evidence_profile=args.evidence_profile)
     except (ValueError, OSError) as error:
-        parser.exit(1, "Erro no experimento; confira configura??o e persist?ncia.\n")
+        parser.exit(1, "Erro no experimento; confira configuração e persistência.\n")
     for run in summary["runs"]:
-        print(f"{run['case']}: {run['outcomes'] if args.evidence_profile == 'restricted' else 'avalia??es registradas'}; {run['requests_attempted']} requisições; {run['report']}")
+        print(f"{run['case']}: {run['outcomes'] if args.evidence_profile == 'restricted' else 'avaliações registradas'}; {run['requests_attempted']} requisições; {run['report']}")
     print(f"Base preservada: {summary['dataset_unchanged']}; expectativas correspondem ao observado: {summary['expectations_matched']}")
     print('Resumo do experimento gravado.')
     return 0 if summary["status"] == "completed" and summary["expectations_matched"] else 1

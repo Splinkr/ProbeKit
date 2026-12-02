@@ -149,3 +149,57 @@ def test_three_module_shared_publication_matches_internal_outcomes_and_replay(sq
     assert rebuilt['summary'] == findings['summary']
     assert [item['url_id'] for item in rebuilt['findings']] == [item['url_id'] for item in findings['findings']]
     assert all(not response.body for analysis in report.analyses for response in analysis.responses if hasattr(response, 'body'))
+
+
+def test_shareable_preserves_emitted_sqli_checks_and_roles():
+    raw = {
+        'mode': 'sqli',
+        'target': 'http://127.0.0.1/PRIVATE_URL?term=apple',
+        'assessment': {
+            'outcome': 'confirmed',
+            'rationale': 'PRIVATE_RATIONALE',
+            'checks': {
+                'all_requests_completed': True,
+                'baseline_nonempty': True,
+                'baseline_stable': True,
+                'recovery_matches': True,
+                'escaped_quote_control_empty': True,
+                'literal_control_empty': True,
+                'false_responses_stable': True,
+                'new_sql_error': True,
+                'boolean_pair_17': True,
+                'boolean_pair_23': True,
+            },
+        },
+        'probes': [
+            {
+                'role': role,
+                'input_value': 'PRIVATE_PAYLOAD',
+                'features': {'strategy': strategy},
+            }
+            for role, strategy in [
+                ('quote', 'visible_text'),
+                ('escaped_quote', 'collection_ids:sku'),
+                ('literal_control', 'collection_ids:code'),
+                ('true_17', 'collection_ids:id'),
+                ('false_17', 'collection_ids:id'),
+                ('true_23', 'collection_ids:id'),
+                ('false_23', 'collection_ids:id'),
+            ]
+        ],
+        'errors': [{'kind': 'transport_error', 'message': 'PRIVATE_ERR'}],
+        'browser_evidence': {'mode': 'isolated_browser_response_replay', 'confirmed': False},
+    }
+    projected = EvidencePolicy('shareable').project(raw)
+    serialized = json.dumps(projected)
+    assert all(secret not in serialized for secret in ('PRIVATE_URL', 'PRIVATE_RATIONALE', 'PRIVATE_PAYLOAD', 'PRIVATE_ERR'))
+    assert projected['assessment']['checks']['boolean_pair_17'] is True
+    assert projected['assessment']['checks']['boolean_pair_23'] is True
+    assert [probe['role'] for probe in projected['probes']] == [
+        'quote', 'escaped_quote', 'literal_control', 'true_17', 'false_17', 'true_23', 'false_23'
+    ]
+    assert [probe['features']['strategy'] for probe in projected['probes'][:3]] == [
+        'visible_text', 'collection_ids:sku', 'collection_ids:code'
+    ]
+    assert projected['errors'][0]['kind'] == 'transport_error'
+    assert projected['browser_evidence']['mode'] == 'isolated_browser_response_replay'

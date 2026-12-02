@@ -38,7 +38,7 @@ class SafeArgumentParser(argparse.ArgumentParser):
 
     def error(self, message):
         if getattr(self, 'evidence_profile', 'shareable') != 'restricted':
-            message = 'Argumentos inv?lidos; use --help para consultar op??es e limites.'
+            message = 'Argumentos inválidos; use --help para consultar opções e limites.'
         super().error(safe_text(message))
 
 

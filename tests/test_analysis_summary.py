@@ -85,7 +85,7 @@ def test_empty_reports_and_legacy_inputs_are_supported(mode):
         "applicable": mode not in {"baseline", "discover"}, "evaluations": 0,
         "outcomes": dict.fromkeys(OUTCOMES, 0), "has_inconclusive": False,
     }
-    # PK-F2: a nova proje??o usa schema 2.0, inclusive para entradas legadas.
+    # PK-F2: a nova projeção usa schema 2.0, inclusive para entradas legadas.
     assert result["schema_version"] == "2.0"
 
 
