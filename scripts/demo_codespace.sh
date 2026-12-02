@@ -9,6 +9,34 @@ export PYTHONUTF8=1
 PORT="${PROBEKIT_DEMO_PORT:-8005}"
 OUT_DIR="demo_output"
 XSS_BROWSER_MODE="${PROBEKIT_XSS_BROWSER:-auto}"
+EVIDENCE_PROFILE="${PROBEKIT_EVIDENCE_PROFILE:-restricted}"
+RUN_TESTS=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --com-testes)
+      RUN_TESTS=1
+      ;;
+    --shareable)
+      EVIDENCE_PROFILE="shareable"
+      ;;
+    -h|--help)
+      cat <<'EOF'
+Uso: bash scripts/demo_codespace.sh [opções]
+
+Opções:
+  --com-testes   Executa a suíte pytest ao final da demonstração
+  --shareable    Usa o perfil anonimizado (padrão da CLI fora da demo)
+  -h, --help     Exibe esta ajuda
+EOF
+      exit 0
+      ;;
+    *)
+      echo "Erro: opção desconhecida '$arg'. Use --help." >&2
+      exit 2
+      ;;
+  esac
+done
 
 pick_python() {
   if [[ -n "${PYTHON_BIN:-}" ]]; then
@@ -73,11 +101,26 @@ case "$XSS_BROWSER_MODE" in
     ;;
 esac
 
+echo "[config] Perfil de evidência da demo: $EVIDENCE_PROFILE (padrão da CLI fora da demo: shareable)"
 echo "============================================================"
-echo "ProbeKit — Demonstração Reproduzível em 127.0.0.1:${PORT}"
+echo "ProbeKit — Demonstração ao Vivo em 127.0.0.1:${PORT}"
 echo "============================================================"
-echo "[1/5] Subindo laboratório local (experiments.sqlite_control)..."
 
+echo
+echo "[1/6] Validando confinamento de escopo (bloqueio de alvo externo)..."
+set +e
+"$PYTHON" main.py http://example.com > "$OUT_DIR/scope-check.log" 2>&1
+BLOCK_CODE=$?
+set -e
+if [[ "$BLOCK_CODE" -ne 2 ]]; then
+  echo "Erro: esperado código 2 ao bloquear http://example.com, obtido $BLOCK_CODE." >&2
+  cat "$OUT_DIR/scope-check.log" >&2 || true
+  exit 1
+fi
+echo "Alvo externo (http://example.com) bloqueado antes de qualquer tráfego HTTP (código $BLOCK_CODE)."
+
+echo
+echo "[2/6] Subindo laboratório local (experiments.sqlite_control) e executando descoberta (discover)..."
 "$PYTHON" -m experiments.sqlite_control --port "$PORT" > "$OUT_DIR/server.log" 2>&1 &
 SERVER_PID=$!
 
@@ -110,30 +153,30 @@ fi
 
 echo "Servidor pronto em http://127.0.0.1:${PORT} (PID $SERVER_PID)."
 
-echo
-echo "[2/5] Executando descoberta HTML estática (discover)..."
 "$PYTHON" main.py discover "http://127.0.0.1:${PORT}/probekit-lab" \
   --max-depth 2 \
   --max-pages 10 \
   --max-requests 10 \
+  --evidence-profile "$EVIDENCE_PROFILE" \
   --output "$OUT_DIR/discover/discovery.json"
 
 echo
-echo "[3/5] Executando scan integrado (sqli + xss + exposure)..."
+echo "[3/6] Executando scan integrado (sqli + xss + exposure)..."
 "$PYTHON" main.py scan "http://127.0.0.1:${PORT}/probekit-lab" \
   --modules sqli xss exposure \
   --exposure-profiles config backup \
   "${XSS_ARGS[@]}" \
   --max-requests 100 \
+  --evidence-profile "$EVIDENCE_PROFILE" \
   --output "$OUT_DIR/scan/scan.json"
 
 echo
-echo "[4/5] Validando integridade criptográfica dos relatórios (verify-report)..."
+echo "[4/6] Validando integridade criptográfica dos relatórios (verify-report)..."
 "$PYTHON" main.py verify-report "$OUT_DIR/discover/discovery.json.manifest.json"
 "$PYTHON" main.py verify-report "$OUT_DIR/scan/scan.json.manifest.json"
 
 echo
-echo "[5/5] Resumo consolidado da demonstração:"
+echo "[5/6] Resumo didático para apresentação:"
 "$PYTHON" - "$OUT_DIR/scan/scan.json" "$OUT_DIR/scan/findings.json" <<'PY'
 from collections import Counter
 import json
@@ -147,10 +190,18 @@ with open(findings_path, encoding="utf-8") as fh:
 
 outcomes = ("confirmed", "suspected", "inconclusive", "not_detected", "reflected_safe")
 results = [*scan.get("parameter_results", []), *scan.get("exposure_results", [])]
+
+print("Comparação rota por rota (Vulnerável vs. Controle Seguro):")
+for item in results:
+    outcome = item["assessment"]["outcome"]
+    target_label = item.get("url") or item.get("url_id") or "-"
+    param_label = item.get("parameter") or item.get("parameter_id") or "-"
+    print(f"  [{outcome:<14}] {item['module']:<8} | {target_label} | param={param_label}")
+
 counts = Counter((item["module"], item["assessment"]["outcome"]) for item in results)
 modules = list(dict.fromkeys([*scan.get("settings", {}).get("modules", []), *(item["module"] for item in results)]))
 
-print(f"Status da coleta: {scan.get('collection_status')} | Requisições usadas: {scan['summary']['requests_used']}")
+print(f"\nStatus da coleta: {scan.get('collection_status')} | Requisições usadas: {scan['summary']['requests_used']}")
 header = f"{'Módulo':<10} " + " ".join(f"{o:>14}" for o in outcomes)
 print(header)
 print("-" * len(header))
@@ -173,5 +224,26 @@ else:
             f"| alvo={target_label} | param={param_label} | confiança={item.get('confidence')} | reqs=[{reqs}]"
         )
 
-print(f"\nArtefatos gravados em: demo_output/ (perfil: {scan.get('evidence_profile', 'shareable')})")
+profile = scan.get("evidence_profile", "shareable")
+print(f"\nArtefatos gravados em: demo_output/ (perfil usado: {profile}; padrão da CLI: shareable)")
 PY
+
+if [[ "$RUN_TESTS" -eq 1 ]]; then
+  echo
+  echo "[6/6] Executando suíte de testes automatizados (pytest)..."
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      if [[ -x ".venv-evaluation/Scripts/python.exe" ]]; then
+        ".venv-evaluation/Scripts/python.exe" -m pytest -q
+      else
+        "$PYTHON" -m pytest -q --ignore=tests/test_experimental_evaluation.py
+      fi
+      ;;
+    *)
+      "$PYTHON" -m pytest -q --ignore=tests/test_bootstrap_integrity.py --ignore=tests/test_experimental_evaluation.py
+      ;;
+  esac
+else
+  echo
+  echo "[6/6] Testes automatizados pulados (passe --com-testes para executá-los também)."
+fi

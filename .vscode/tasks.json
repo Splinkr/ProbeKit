@@ -1,0 +1,44 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ProbeKit: Apresentação Completa (Demo ao Vivo)",
+      "type": "shell",
+      "command": "bash scripts/demo_codespace.sh",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ProbeKit: Apresentação + Testes Automatizados",
+      "type": "shell",
+      "command": "bash scripts/demo_codespace.sh --com-testes",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ProbeKit: Rodar Testes Core (Codespaces)",
+      "type": "shell",
+      "command": "python3 -m pytest -q --ignore=tests/test_bootstrap_integrity.py --ignore=tests/test_experimental_evaluation.py",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}

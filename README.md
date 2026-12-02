@@ -180,6 +180,7 @@ Cada execução gera três arquivos no diretório de `--output` (padrão `report
 | --- | --- |
 | [main.py](main.py) | Ponto de entrada da CLI (`baseline`, `discover`, `scan`, `verify-report`). |
 | [.devcontainer/](.devcontainer/) | Configuração do GitHub Codespaces (`devcontainer.json`) com Python 3.13, Node.js 24 e Docker-in-Docker. |
+| [.vscode/](.vscode/) | Tarefas prontas (`tasks.json`) para disparar a demonstração ao vivo no Codespaces com `Ctrl+Shift+B`. |
 | [scanner/](scanner/) | Núcleo do scanner: validação loopback (`targets.py`), cliente HTTP e worker (`http_client.py`, `transport*.py`), descoberta (`discovery.py`), pipeline (`pipeline.py`), detectores (`modules/`, `sqli_*.py`, `xss_*.py`, `exposure_*.py`), privacidade e relatórios (`privacy.py`, `reporter.py`, `findings_report.py`). |
 | [experiments/](experiments/) | Laboratórios locais fictícios com gabarito (incluindo `sqlite_control.py`, `xss_lab.py`, `exposure_lab.py`) e scripts da campanha experimental (`experiments/evaluation/`). |
 | [scripts/](scripts/) | Script de demonstração ponta a ponta para Codespaces/Bash (`demo_codespace.sh`), helper de replay XSS em navegador (`confirm-xss.mjs`) e scripts auxiliares de ambiente/Juice Shop. |
@@ -196,13 +197,21 @@ Cada execução gera três arquivos no diretório de `--output` (padrão `report
 Para apresentar ou testar o ProbeKit diretamente no navegador via **GitHub Codespaces** (sem instalar nada na máquina local):
 
 1. Abra o repositório no **GitHub Codespaces** — o arquivo [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) instala automaticamente Python 3.13, Node.js 24, Docker-in-Docker e as dependências do projeto (`requirements-dev.txt`).
-2. No terminal do Codespace, execute:
+2. **Jeito mais rápido (1 atalho):** pressione **`Ctrl+Shift+B`** (ou abra *Terminal → Run Task... → ProbeKit: Apresentação Completa (Demo ao Vivo)*, configurado em [.vscode/tasks.json](.vscode/tasks.json)).
+3. **Ou via terminal:**
 
 ```bash
+# Demonstração ao vivo completa
 bash scripts/demo_codespace.sh
+
+# Opcional: incluir a suíte de testes automatizados ao final
+bash scripts/demo_codespace.sh --com-testes
+
+# Opcional: usar perfil anonimizado (padrão da CLI fora da demo)
+bash scripts/demo_codespace.sh --shareable
 ```
 
-O script sobe o laboratório local em `127.0.0.1:8005` em segundo plano, executa `discover`, o `scan` integrado (`sqli`, `xss` e `exposure`), valida os manifestos com `verify-report`, imprime o resumo consolidado no terminal, salva os artefatos em `demo_output/` e encerra o servidor automaticamente ao final (`trap`).
+O script valida o bloqueio de alvo externo (`http://example.com`), sobe o laboratório local em `127.0.0.1:8005` em segundo plano, executa `discover`, o `scan` integrado (`sqli`, `xss` e `exposure`), valida os manifestos com `verify-report`, imprime a comparação **rota vulnerável vs. controle seguro** e a tabela consolidada no terminal, salva os artefatos em `demo_output/` e encerra o servidor automaticamente ao final (`trap`). Na apresentação, usa `--evidence-profile restricted` por padrão para exibir as rotas fictícias legíveis no projetor.
 
 *(Sem Edge/Chrome instalado no container Linux, o módulo XSS opera automaticamente em modo estático e classifica candidatos executáveis como `suspected`; com navegador disponível, usa `--xss-browser` automaticamente.)*
 
